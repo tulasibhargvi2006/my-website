@@ -4,36 +4,57 @@
 <head>
     <meta charset="UTF-8">
 
-    <!-- Important for mobile responsive design -->
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>My Profile Card</title>
+    <title>My To-Do List</title>
 
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
-    <main class="profile-card">
+    <main class="todo-container">
 
-        <div class="profile-image">
-            <img
-                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400"
-                alt="Profile photo"
+        <header class="header">
+            <h1>My To-Do List</h1>
+            <p>Plan your day, one task at a time.</p>
+        </header>
+
+        <!-- Add task section -->
+        <form id="todoForm" class="todo-form">
+
+            <input
+                type="text"
+                id="taskInput"
+                placeholder="What do you need to do?"
+                autocomplete="off"
+                maxlength="150"
+                aria-label="New task"
             >
-        </div>
 
-        <h1>Your Name</h1>
+            <button type="submit" class="add-btn">
+                Add Task
+            </button>
 
-        <p class="role">Data Science Student</p>
+        </form>
 
-        <p class="description">
-            I am learning web development and building
-            responsive websites that work on all devices.
+        <!-- Task statistics -->
+        <section class="stats">
+            <p>Total: <span id="totalCount">0</span></p>
+            <p>Completed: <span id="completedCount">0</span></p>
+        </section>
+
+        <!-- Task list -->
+        <ul id="taskList" class="task-list">
+        </ul>
+
+        <p id="emptyMessage" class="empty-message">
+            No tasks yet. Add your first task!
         </p>
 
-        <button id="contactButton">
-            Contact Me
+        <button id="clearCompleted" class="clear-btn">
+            Clear Completed Tasks
         </button>
 
     </main>
