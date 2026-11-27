@@ -1,167 +1,180 @@
 
-const todoForm = document.getElementById("todoForm");
-const taskInput = document.getElementById("taskInput");
-const taskList = document.getElementById("taskList");
+const searchForm = document.getElementById("searchForm");
+const cityInput = document.getElementById("cityInput");
+const searchButton = document.getElementById("searchButton");
 
-const totalCount = document.getElementById("totalCount");
-const completedCount = document.getElementById("completedCount");
+const message = document.getElementById("message");
+const weatherResult = document.getElementById("weatherResult");
 
-const emptyMessage = document.getElementById("emptyMessage");
-const clearCompletedButton = document.getElementById("clearCompleted");
+const cityName = document.getElementById("cityName");
+const weatherIcon = document.getElementById("weatherIcon");
+const temperature = document.getElementById("temperature");
+const weatherDescription = document.getElementById("weatherDescription");
 
-const STORAGE_KEY = "my-todo-tasks";
+const feelsLike = document.getElementById("feelsLike");
+const humidity = document.getElementById("humidity");
+const windSpeed = document.getElementById("windSpeed");
+const pressure = document.getElementById("pressure");
 
-// Load saved tasks from localStorage
-let tasks = [];
+// Add your NEW OpenWeather API key here
+const API_KEY = "2e75c5919d071903b0ab90de94467216";
 
-try {
-    tasks = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-} catch {
-    tasks = [];
-}
 
-// Save tasks
-function saveTasks() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-}
-
-// Display tasks
-function displayTasks() {
-    taskList.replaceChildren();
-
-    tasks.forEach(function (task) {
-
-        const li = document.createElement("li");
-        li.className = "task-item";
-
-        if (task.completed) {
-            li.classList.add("completed");
-        }
-
-        // Checkbox
-        const checkbox = document.createElement("input");
-        checkbox.type = "checkbox";
-        checkbox.className = "task-checkbox";
-        checkbox.checked = task.completed;
-        checkbox.setAttribute("aria-label", "Mark task completed");
-
-        // Task text
-        const taskText = document.createElement("span");
-        taskText.className = "task-text";
-        taskText.textContent = task.text;
-
-        // Delete button
-        const deleteButton = document.createElement("button");
-        deleteButton.className = "delete-btn";
-        deleteButton.textContent = "Delete";
-        deleteButton.setAttribute("aria-label", "Delete task");
-
-        // Store task ID on the list item
-        li.dataset.id = task.id;
-
-        li.appendChild(checkbox);
-        li.appendChild(taskText);
-        li.appendChild(deleteButton);
-
-        taskList.appendChild(li);
-    });
-
-    // Update statistics
-    totalCount.textContent = tasks.length;
-
-    const completedTasks = tasks.filter(function (task) {
-        return task.completed;
-    });
-
-    completedCount.textContent = completedTasks.length;
-
-    // Show or hide empty message
-    emptyMessage.style.display =
-        tasks.length === 0 ? "block" : "none";
-}
-
-// Add a new task
-todoForm.addEventListener("submit", function (event) {
-
+// Search form
+searchForm.addEventListener("submit", function (event) {
     event.preventDefault();
 
-    const taskText = taskInput.value.trim();
+    const city = cityInput.value.trim();
 
-    if (taskText === "") {
-        taskInput.focus();
+    if (city === "") {
+        message.textContent = "Please enter a city name.";
+        weatherResult.classList.add("hidden");
         return;
     }
 
-    const newTask = {
-        id: Date.now().toString() + Math.random(),
-        text: taskText,
-        completed: false
-    };
-
-    tasks.push(newTask);
-
-    saveTasks();
-    displayTasks();
-
-    taskInput.value = "";
-    taskInput.focus();
+    getWeather(city);
 });
 
-// Complete or delete a task
-taskList.addEventListener("click", function (event) {
 
-    const taskItem = event.target.closest(".task-item");
+// Get weather data
+async function getWeather(city) {
 
-    if (!taskItem) {
+    if (
+        API_KEY === "PASTE_YOUR_NEW_API_KEY_HERE" ||
+        API_KEY.trim() === ""
+    ) {
+        message.textContent =
+            "Please add your OpenWeather API key in script.js.";
+
+        weatherResult.classList.add("hidden");
         return;
     }
 
-    const taskId = taskItem.dataset.id;
+    searchButton.disabled = true;
+    searchButton.textContent = "Searching...";
 
-    // Delete task
-    if (event.target.classList.contains("delete-btn")) {
+    message.textContent = "Getting weather information...";
+    weatherResult.classList.add("hidden");
 
-        tasks = tasks.filter(function (task) {
-            return task.id !== taskId;
-        });
+    try {
 
-        saveTasks();
-        displayTasks();
+        // Step 1: Get city coordinates
+        const geoURL =
+            `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(city)}&limit=1&appid=${API_KEY}`;
+
+        const geoResponse = await fetch(geoURL);
+
+        if (!geoResponse.ok) {
+            if (geoResponse.status === 401) {
+                throw new Error(
+                    "Invalid API key. Check your OpenWeather API key."
+                );
+            }
+
+            if (geoResponse.status === 429) {
+                throw new Error(
+                    "Too many requests. Please try again later."
+                );
+            }
+
+            throw new Error(
+                `City search failed. Error code: ${geoResponse.status}`
+            );
+        }
+
+        const locations = await geoResponse.json();
+
+        if (!Array.isArray(locations) || locations.length === 0) {
+            throw new Error(
+                "City not found. Try a different city name."
+            );
+        }
+
+        const location = locations[0];
+
+        const latitude = location.lat;
+        const longitude = location.lon;
+
+        // Step 2: Get current weather
+        const weatherURL =
+            `https://api.openweathermap.org/data/2.5/weather?lat=${latitude}&lon=${longitude}&units=metric&appid=${API_KEY}`;
+
+        const weatherResponse = await fetch(weatherURL);
+
+        if (!weatherResponse.ok) {
+            if (weatherResponse.status === 401) {
+                throw new Error(
+                    "Weather API key is invalid or not activated yet."
+                );
+            }
+
+            throw new Error(
+                `Weather request failed. Error code: ${weatherResponse.status}`
+            );
+        }
+
+        const data = await weatherResponse.json();
+
+        // Step 3: Display weather
+        displayWeather(data, location);
+
+        message.textContent = "Weather information updated.";
+
+    } catch (error) {
+
+        console.error("Weather app error:", error);
+
+        message.textContent =
+            error.message || "Something went wrong. Please try again.";
+
+        weatherResult.classList.add("hidden");
+
+    } finally {
+
+        searchButton.disabled = false;
+        searchButton.textContent = "Search";
+
     }
-});
+}
 
-// Checkbox change
-taskList.addEventListener("change", function (event) {
 
-    if (!event.target.classList.contains("task-checkbox")) {
-        return;
-    }
+// Display weather information
+function displayWeather(data, location) {
 
-    const taskItem = event.target.closest(".task-item");
-    const taskId = taskItem.dataset.id;
+    const country = location.country || "";
+    const state = location.state
+        ? `, ${location.state}`
+        : "";
 
-    const task = tasks.find(function (task) {
-        return task.id === taskId;
-    });
+    cityName.textContent =
+        `${data.name}${state}, ${country}`;
 
-    if (task) {
-        task.completed = event.target.checked;
-    }
+    temperature.textContent =
+        `${Math.round(data.main.temp)}°C`;
 
-    saveTasks();
-    displayTasks();
-});
+    weatherDescription.textContent =
+        data.weather[0].description;
 
-// Clear completed tasks
-clearCompletedButton.addEventListener("click", function () {
+    feelsLike.textContent =
+        `${Math.round(data.main.feels_like)}°C`;
 
-    tasks = tasks.filter(function (task) {
-        return !task.completed;
-    });
+    humidity.textContent =
+        `${data.main.humidity}%`;
 
-    saveTasks();
-    displayTasks();
-});
+    windSpeed.textContent =
+        `${data.wind.speed} m/s`;
 
-// Display saved tasks when the page opens
-displayTasks();
+    pressure.textContent =
+        `${data.main.pressure} hPa`;
+
+    // Weather icon
+    const iconCode = data.weather[0].icon;
+
+    weatherIcon.src =
+        `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+
+    weatherIcon.alt =
+        data.weather[0].description;
+
+    weatherResult.classList.remove("hidden");
+}
